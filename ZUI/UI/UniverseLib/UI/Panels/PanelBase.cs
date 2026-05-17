@@ -236,7 +236,7 @@ public abstract class PanelBase : UIBehaviourModel, IPanelBase
         UIFactory.SetLayoutElement(CloseButton, minHeight: 25, flexibleHeight: 0, minWidth: 30, flexibleWidth: 0);
         UIFactory.SetLayoutGroup<HorizontalLayoutGroup>(CloseButton, false, false, true, true, 3, childAlignment: TextAnchor.MiddleRight);
 
-        ButtonRef closeBtn = UIFactory.CreateButton(CloseButton, "CloseButton", "—");
+        ButtonRef closeBtn = UIFactory.CreateButton(CloseButton, "CloseButton", "\u2014");
         Object.Destroy(closeBtn.Component.gameObject.GetComponent<Outline>());
         UIFactory.SetLayoutElement(closeBtn.Component.gameObject, minHeight: 25, minWidth: 25, flexibleWidth: 0);
 

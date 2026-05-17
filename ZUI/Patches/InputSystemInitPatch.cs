@@ -6,8 +6,8 @@ using Unity.Collections;
 namespace ZUI.Patches
 {
     /// <summary>
-    /// Patches ClientBootstrapSystem.OnUpdate to momentarily block all game inputs during ZUI interactions.
-    /// Only blocks when explicitly triggered by ZUIInputBlocker.BlockMomentarily().
+    /// Patches ClientBootstrapSystem.OnUpdate to block all game inputs during active ZUI interactions.
+    /// The block state is driven by ZUIInputBlocker and only mutates entity components when it changes.
     /// </summary>
     [HarmonyPatch(typeof(ClientBootstrapSystem), nameof(ClientBootstrapSystem.OnUpdate))]
     public static class InputSystemUpdatePatch

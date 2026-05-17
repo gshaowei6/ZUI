@@ -35,6 +35,12 @@ public class PanelManager
     protected internal static bool draggerHandledThisFrame;
     protected internal static bool wasAnyDragging;
 
+    /// <summary>Does any panel drag, resize, or resize prompt currently own the pointer?</summary>
+    public static bool HasActivePanelInteraction =>
+        wasAnyDragging ||
+        Resizing ||
+        ResizePrompting;
+
     /// <summary>Force any current Resizing to immediately end.</summary>
     public static void ForceEndResize()
     {
@@ -162,6 +168,31 @@ public class PanelManager
     public void UpdatePanelsPlacement()
     {
         panelInstances.ForEach(a=> a.EnsureValidPosition());
+    }
+
+    /// <summary>
+    /// Determines whether the mouse is currently over an enabled panel or resize handle.
+    /// </summary>
+    public bool ContainsMousePosition(Vector3 mousePosition)
+    {
+        if (!Owner.Enabled)
+            return false;
+
+        for (int i = panelInstances.Count - 1; i >= 0; i--)
+        {
+            IPanelBase panel = panelInstances[i];
+            if (!panel.Enabled || !panel.UIRoot.activeInHierarchy)
+                continue;
+
+            Vector3 localPosition = panel.Rect.InverseTransformPoint(mousePosition);
+            if (panel.Rect.rect.Contains(localPosition))
+                return true;
+
+            if (panel.Dragger.ContainsResizeHandle(mousePosition))
+                return true;
+        }
+
+        return false;
     }
 
     // invoked from UIPanel.Enable

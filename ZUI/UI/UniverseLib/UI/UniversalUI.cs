@@ -2,10 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ZUI.Behaviors;
+using ZUI.InputBlocking;
 using ZUI.UI.CustomLib;
 using ZUI.UI.UniverseLib.UI.ObjectPool;
 using ZUI.UI.UniverseLib.UI.Panels;
+using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using InputFieldRef = ZUI.UI.UniverseLib.UI.Models.InputFieldRef;
 using UIBehaviourModel = ZUI.UI.UniverseLib.UI.Models.UIBehaviourModel;
 
@@ -36,6 +40,7 @@ public static class UniversalUI
     public const int MAX_INPUTFIELD_CHARS = 16000;
 
     public static CoreUpdateBehavior UpdateBehavior;
+    private static readonly InputBlockInteractionState InputBlockState = new();
 
     /// <summary>
     /// Create and register a <see cref="UIBase"/> with the provided ID, and optional update method.
@@ -104,9 +109,13 @@ public static class UniversalUI
             return;
 
         CoroutineUtility.TickRoutines();
+        bool anyUIShowing = AnyUIShowing;
 
-        if (!AnyUIShowing || !CanvasRoot)
+        if (!anyUIShowing || !CanvasRoot)
+        {
+            ClearGameInputBlockState();
             return;
+        }
 
         InputManager.Update();
 
@@ -122,6 +131,71 @@ public static class UniversalUI
             UIBase ui = uiBases[i];
             if (ui.Enabled) ui.Update();
         }
+
+        UpdateGameInputBlockState(anyUIShowing);
+    }
+
+    private static void ClearGameInputBlockState()
+    {
+        InputBlockState.Reset();
+        ZUIInputBlocker.SetInteractionBlocking(false);
+    }
+
+    private static void UpdateGameInputBlockState(bool anyUIShowing)
+    {
+        bool pointerOverPanel = IsPointerOverAnyPanel(InputManager.Mouse.Position);
+        bool pointerPressedThisFrame = IsPressedThisFrame(InputManager.Mouse.Button0) ||
+                                       IsPressedThisFrame(InputManager.Mouse.Button1) ||
+                                       IsPressedThisFrame(InputManager.Mouse.Button2);
+        bool pointerDown = IsDown(InputManager.Mouse.Button0) ||
+                           IsDown(InputManager.Mouse.Button1) ||
+                           IsDown(InputManager.Mouse.Button2);
+
+        bool shouldBlock = InputBlockState.Update(new InputBlockFrame(
+            anyUIShowing,
+            pointerOverPanel,
+            pointerPressedThisFrame,
+            pointerDown,
+            PanelManager.HasActivePanelInteraction,
+            IsZUIInputFieldFocused()));
+
+        ZUIInputBlocker.SetInteractionBlocking(shouldBlock);
+    }
+
+    private static bool IsPointerOverAnyPanel(Vector3 mousePosition)
+    {
+        for (int i = 0; i < uiBases.Count; i++)
+        {
+            UIBase ui = uiBases[i];
+            if (ui.Enabled && ui.Panels.ContainsMousePosition(mousePosition))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsPressedThisFrame(MouseState.ButtonState state)
+    {
+        return state.HasFlag(MouseState.ButtonState.Clicked);
+    }
+
+    private static bool IsDown(MouseState.ButtonState state)
+    {
+        return state.HasFlag(MouseState.ButtonState.Down);
+    }
+
+    private static bool IsZUIInputFieldFocused()
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null || !CanvasRoot)
+            return false;
+
+        GameObject selectedObject = eventSystem.currentSelectedGameObject;
+        if (selectedObject == null || !selectedObject.transform.IsChildOf(CanvasRoot.transform))
+            return false;
+
+        return selectedObject.GetComponentInParent<TMP_InputField>() != null ||
+               selectedObject.GetComponentInParent<InputField>() != null;
     }
 
     // UI Construction
